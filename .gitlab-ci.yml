@@ -1,0 +1,80 @@
+stages:
+  - container
+
+client-container-branch:
+  stage: container
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - client/**
+    - when: never
+  before_script:
+    - docker login $CI_REGISTRY -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN"
+  script:
+    - export CONTAINER_IMAGE="${CI_REGISTRY}/${CI_PROJECT_PATH}/client"
+    - if [ "${CI_COMMIT_BRANCH}" = "develop" ]; then export CONTAINER_TAG=develop; fi
+    - if [ "${CI_COMMIT_BRANCH}" = "main" ]; then export CONTAINER_TAG=latest; fi
+    - docker pull "${CONTAINER_IMAGE}:${CONTAINER_TAG}" || true
+    - docker build --cache-from "${CONTAINER_IMAGE}:${CONTAINER_TAG}" -t "${CONTAINER_IMAGE}:${CONTAINER_TAG}" client/
+    - docker push "${CONTAINER_IMAGE}:${CONTAINER_TAG}"
+
+client-container-tag:
+  stage: container
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      changes:
+        - client/**
+    - when: never
+  before_script:
+    - docker login $CI_REGISTRY -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN"
+  script:
+    - export CONTAINER_IMAGE="${CI_REGISTRY}/${CI_PROJECT_PATH}/client"
+    - export CONTAINER_TAG="${CI_COMMIT_TAG}"
+    - docker pull "${CONTAINER_IMAGE}:${CONTAINER_TAG}" || true
+    - docker build --cache-from "${CONTAINER_IMAGE}:${CONTAINER_TAG}" -t "${CONTAINER_IMAGE}:${CONTAINER_TAG}" client/
+    - docker push "${CONTAINER_IMAGE}:${CONTAINER_TAG}"
+
+server-container-branch:
+  stage: container
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - server/**
+    - when: never
+  before_script:
+    - docker login $CI_REGISTRY -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN"
+  script:
+    - export CONTAINER_IMAGE="${CI_REGISTRY}/${CI_PROJECT_PATH}/server"
+    - if [ "${CI_COMMIT_BRANCH}" = "develop" ]; then export CONTAINER_TAG=develop; fi
+    - if [ "${CI_COMMIT_BRANCH}" = "main" ]; then export CONTAINER_TAG=latest; fi
+    - docker pull "${CONTAINER_IMAGE}:${CONTAINER_TAG}" || true
+    - docker build --cache-from "${CONTAINER_IMAGE}:${CONTAINER_TAG}" -t "${CONTAINER_IMAGE}:${CONTAINER_TAG}" server/
+    - docker push "${CONTAINER_IMAGE}:${CONTAINER_TAG}"
+
+server-container-tag:
+  stage: container
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_TAG'
+      changes:
+        - server/**
+    - when: never
+  before_script:
+    - docker login $CI_REGISTRY -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN"
+  script:
+    - export CONTAINER_IMAGE="${CI_REGISTRY}/${CI_PROJECT_PATH}/server"
+    - export CONTAINER_TAG="${CI_COMMIT_TAG}"
+    - docker pull "${CONTAINER_IMAGE}:${CONTAINER_TAG}" || true
+    - docker build --cache-from "${CONTAINER_IMAGE}:${CONTAINER_TAG}" -t "${CONTAINER_IMAGE}:${CONTAINER_TAG}" server/
+    - docker push "${CONTAINER_IMAGE}:${CONTAINER_TAG}"
